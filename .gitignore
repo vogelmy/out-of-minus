@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.wrangler/
+.tmp/
+# secrets and real money data: never commit these
+.dev.vars*
+.env*
+*.secret.json
+wrangler.deploy.jsonc
+sync/data/
+sync/us/import/
+*.csv
+*.db
+*.sqlite*
+demo/seed.sql
+backups/
+# working notes
+PROGRESS.md
+*.log

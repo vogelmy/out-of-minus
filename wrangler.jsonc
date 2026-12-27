@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "out-of-minus",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The Worker runs first, so even the static files are behind the sign-in.
+  "assets": { "directory": "./web/dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "single-page-application" },
+  "preview_urls": false,
+  "d1_databases": [
+    // On your computer this is a local file and the id is not used. To put it online, see docs/put-it-online.md.
+    { "binding": "DB", "database_name": "out-of-minus", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ]
+}

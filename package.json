@@ -1,0 +1,32 @@
+{
+  "name": "out-of-minus",
+  "version": "1.0.0",
+  "description": "A family money dashboard for Israel that works out the month you will be debt-free. Israeli and US accounts, on your own computer.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "demo": "node scripts/demo.mjs",
+    "sync": "node sync/run.mjs",
+    "bank": "node sync/logins.mjs",
+    "us:link": "node sync/us/link.mjs",
+    "build": "npm --prefix web run build",
+    "typecheck": "tsc -p tsconfig.json && npm --prefix web run typecheck",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260820.1",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261217.1",
+    "typescript": "~5.9.0",
+    "wrangler": "^4.177.0"
+  }
+}
