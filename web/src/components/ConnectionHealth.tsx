@@ -14,6 +14,7 @@ function ago(iso: string | null): string {
 const WHY: Record<string, string> = {
   CHANGE_PASSWORD: 'the site wants a new password',
   INVALID_PASSWORD: 'password rejected',
+  LOGIN_FAILED: 'sign-in failed, check the password',
   ACCOUNT_BLOCKED: 'account locked',
   NO_BROWSER: 'no Chrome or Edge found',
   TIMEOUT: 'the site was too slow',

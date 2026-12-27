@@ -47,7 +47,7 @@ Google Chrome or Microsoft Edge is used to read the banks. Without either, a bro
 ## Before you connect a bank, please read this
 
 - **Your bank may not allow it.** The sync signs in to the bank's website as you. That may be against your bank's terms, and it could affect who is responsible if something goes wrong. Check first. It is your decision and your risk.
-- **It can lock you out.** Repeated wrong passwords can block an online account. The sync pauses a login after two refused passwords, or at once if the bank says the account is blocked, but it can't promise a lock won't happen.
+- **It can lock you out.** Repeated wrong passwords can block an online account. The sync pauses a login after two refused sign-ins, or at once if the bank says the account is blocked, but it can't promise a lock won't happen.
 - **Your bank logins are saved as plain text** in `sync/data/` on your computer. Anyone who can open your files can read them. Use a computer you trust, with disk encryption on, and keep the folder out of Dropbox, OneDrive and shared backups.
 - **It only reads.** There is no code here that moves money. The saved logins are still your real logins, so protect them.
 - **This is not financial advice.** The date is arithmetic on the numbers you give it. For serious debt, speak to a professional or a free service such as Paamonim.
@@ -66,7 +66,7 @@ Your figures stay in a database file inside this folder. The dashboard only answ
 
 ## Which accounts work
 
-**Israel**, through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers): Hapoalim, Leumi, Discount, Mizrahi-Tefahot, Mercantile, First International, Otsar HaHayal, Massad, Pagi, Yahav, Union, One Zero, Isracard, American Express Israel, Cal, Max, Behatsdaa and Beyahad Bishvilha. Banks change their sites, so any of these can stop working until that project is updated. **This version has only been tested with simulated bank data, not yet with a real login**, so start with one account and compare the numbers with your bank's site.
+**Israel**, through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers): Hapoalim, Leumi, Discount, Mizrahi-Tefahot, Mercantile, First International, Otsar HaHayal, Massad, Pagi, Yahav, Union, One Zero, Isracard, American Express Israel, Cal, Max, Behatsdaa and Beyahad Bishvilha. Banks change their sites, so any of these can stop working until that project is updated. **This version has been tested with a real login at one Israeli bank. The other banks, the cards and the US connections have only been tested with simulated data**, so start with one account and compare the numbers with your bank's site.
 
 **United States**, two ways:
 

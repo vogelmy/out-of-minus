@@ -55,10 +55,14 @@ export function toPayload({ company, name, result, fx = {} }) {
   return { accounts, transactions, replace_pending: accounts.map((a) => a.id), warnings: [...warnings] };
 }
 
+/** Some banks answer a wrong password with a page the library doesn't recognise. It then says only
+ *  "Login failed with UNKNOWN_ERROR", so a sign-in that ends that way is counted as refused, to be safe. */
+export const failureOf = (result) => /^Login failed with/.test(result.errorMessage ?? "") && result.errorType !== "INVALID_PASSWORD" ? "LOGIN_FAILED" : result.errorType ?? "GENERIC";
+
 /** Wrong passwords can lock a bank account, so a login that is refused twice waits for you. */
 export function nextState(prev = {}, { ok, error }) {
   if (ok) return { fails: 0, credentialFails: 0, paused: false, lastOk: new Date().toISOString(), lastError: null };
-  const refused = ["INVALID_PASSWORD", "CHANGE_PASSWORD", "ACCOUNT_BLOCKED"].includes(error);
+  const refused = ["INVALID_PASSWORD", "LOGIN_FAILED", "CHANGE_PASSWORD", "ACCOUNT_BLOCKED"].includes(error);
   const credentialFails = (prev.credentialFails ?? 0) + (refused ? 1 : 0);
   return { ...prev, fails: (prev.fails ?? 0) + 1, credentialFails, paused: error === "ACCOUNT_BLOCKED" || credentialFails >= 2, lastError: error };
 }

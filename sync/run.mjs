@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { ask, stop } from "../scripts/lib.mjs";
 import { findBrowser } from "./browser.mjs";
 import { rates, read, send, sendPayload, write } from "./common.mjs";
-import { nextState, toPayload } from "./transform.mjs";
+import { failureOf, nextState, toPayload } from "./transform.mjs";
 import { syncUs } from "./us/plaid.mjs";
 import { importCsv } from "./us/csv.mjs";
 
@@ -28,7 +28,7 @@ if (logins.length) {
   const { createScraper } = await import("israeli-bank-scrapers");
   for (const l of logins) {
     if (state[l.name]?.paused) {
-      console.log(`${l.name}: paused after a refused password (${state[l.name].lastError}). Sign in on the bank's own site, then run "npm run bank" to save it again.`);
+      console.log(`${l.name}: paused after a refused sign-in (${state[l.name].lastError}). Sign in on the bank's own site, then run "npm run bank" to save it again.`);
       health.push({ provider: l.name, ok: false, fails: state[l.name].fails, error: state[l.name].lastError, paused: true });
       continue;
     }
@@ -43,7 +43,7 @@ if (logins.length) {
       const credentials = { ...l.credentials };
       if (l.company === "oneZero") credentials.otpCodeRetriever = () => ask(`${l.name}: the code from the text message: `);
       const result = await scraper.scrape(credentials);
-      if (!result.success) { error = result.errorType ?? "GENERIC"; console.log(`${l.name}: failed, ${error}. ${result.errorMessage ?? ""}`); }
+      if (!result.success) { error = failureOf(result); console.log(`${l.name}: failed, ${error}. ${result.errorMessage ?? ""}`); }
       else {
         const p = toPayload({ company: l.company, name: l.name, result, fx });
         p.warnings.forEach((w) => console.log(w));

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nextState, toPayload } from "../sync/transform.mjs";
+import { failureOf, nextState, toPayload } from "../sync/transform.mjs";
 import { usPayload } from "../sync/us/plaid.mjs";
 import { csvPayload } from "../sync/us/csv.mjs";
 
@@ -39,6 +39,10 @@ test("a refused password pauses at two, a blocked account at one, a slow site ne
   s = nextState(s, { ok: false, error: "INVALID_PASSWORD" });
   assert.equal(s.paused, true);
   assert.equal(nextState({}, { ok: false, error: "ACCOUNT_BLOCKED" }).paused, true);
+  const unclear = failureOf({ success: false, errorType: "GENERAL_ERROR", errorMessage: "Login failed with UNKNOWN_ERROR error" });
+  assert.equal(nextState(nextState({}, { ok: false, error: unclear }), { ok: false, error: unclear }).paused, true);
+  assert.equal(failureOf({ errorType: "INVALID_PASSWORD", errorMessage: "Login failed with INVALID_PASSWORD error" }), "INVALID_PASSWORD");
+  assert.equal(failureOf({ errorType: "TIMEOUT", errorMessage: "too slow" }), "TIMEOUT");
   let t = {}; for (let i = 0; i < 9; i++) t = nextState(t, { ok: false, error: "TIMEOUT" });
   assert.equal(t.paused, false);
 });
