@@ -15,6 +15,20 @@ Most budget apps show where the money went. This one starts with the two questio
 
 There is also a page to go through together as a couple, one number for "what can we spend today", budgets, a spending search, savings goals, pensions and insurance.
 
+## What it looks like
+
+**Home:** how the month is going.
+
+![The home page: how the month is going, with invented numbers](docs/images/home.png)
+
+**Family:** the page to go through together.
+
+![The family page, with invented numbers](docs/images/family.png)
+
+**In Hebrew:** the same debt-free plan, right to left.
+
+![The debt-free plan in Hebrew](docs/images/plan-he.png)
+
 ## Try it first, with a made-up family
 
 You need [Node.js](https://nodejs.org) 22.22.2 or newer. Download this repository, open a terminal in its folder and run:
