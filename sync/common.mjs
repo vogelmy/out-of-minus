@@ -1,18 +1,14 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readVars, stop } from "../scripts/lib.mjs";
+import { ask, readVars, stop } from "../scripts/lib.mjs";
+import { SECRET_FILES, makeVault, readFile, writeFile } from "./vault.mjs";
 
 export const DATA = join(dirname(fileURLToPath(import.meta.url)), "data");
-export const read = (name, fallback) => { const f = join(DATA, name); return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : fallback; };
-/** Written to the side first, so a crash can't leave half a file. */
-export function write(name, value) {
-  mkdirSync(DATA, { recursive: true, mode: 0o700 });
-  const f = join(DATA, name);
-  writeFileSync(`${f}.tmp`, JSON.stringify(value, null, 2), { mode: 0o600 });
-  renameSync(`${f}.tmp`, f);
-  try { chmodSync(f, 0o600); } catch { /* Windows keeps its own permissions */ }
-}
+const vault = makeVault(DATA, { ask });
+/** Before the first read or write of a login or token. If it can't be opened, stop here, before any bank is contacted. */
+export const openVault = (o) => vault.open(o).catch((e) => stop(e.message));
+export const read = (name, fallback) => (SECRET_FILES.includes(name) ? vault.read(name, fallback) : readFile(DATA, name) ?? fallback);
+export const write = (name, value) => (SECRET_FILES.includes(name) ? vault.write(name, value) : writeFile(DATA, name, value));
 
 /** The bank library names companies in English; this is what people look for. */
 export const COMPANIES = {

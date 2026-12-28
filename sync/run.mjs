@@ -6,12 +6,13 @@ process.env.TZ = "Asia/Jerusalem"; // the library reads bank dates in the comput
 import { parseArgs } from "node:util";
 import { ask, stop } from "../scripts/lib.mjs";
 import { findBrowser } from "./browser.mjs";
-import { rates, read, send, sendPayload, write } from "./common.mjs";
+import { openVault, rates, read, send, sendPayload, write } from "./common.mjs";
 import { failureOf, nextState, toPayload } from "./transform.mjs";
 import { syncUs } from "./us/plaid.mjs";
 import { importCsv } from "./us/csv.mjs";
 
 const { values: args } = parseArgs({ options: { only: { type: "string" }, days: { type: "string" }, show: { type: "boolean" } } });
+await openVault();
 let logins = read("logins.json", []);
 if (args.only) logins = logins.filter((l) => l.name.toLowerCase() === args.only.toLowerCase());
 if (args.only && !logins.length) stop(`There is no login called "${args.only}".`);

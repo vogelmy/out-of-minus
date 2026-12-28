@@ -2,9 +2,10 @@
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { ask, stop } from "../../scripts/lib.mjs";
-import { read, write } from "../common.mjs";
+import { openVault, read, write } from "../common.mjs";
 import { plaid } from "./plaid.mjs";
 
+await openVault({ create: true });
 if (!read("plaid.secret.json", null)) {
   console.log("\nYou need your own Plaid keys: https://dashboard.plaid.com/developers/keys\n");
   const client_id = await ask("client_id: "), secret = await ask("secret (hidden): ", { hidden: true });

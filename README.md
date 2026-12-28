@@ -62,7 +62,8 @@ Google Chrome or Microsoft Edge is used to read the banks. Without either, a bro
 
 - **Your bank may not allow it.** The sync signs in to the bank's website as you. That may be against your bank's terms, and it could affect who is responsible if something goes wrong. Check first. It is your decision and your risk.
 - **It can lock you out.** Repeated wrong passwords can block an online account. The sync pauses a login after two refused sign-ins, or at once if the bank says the account is blocked, but it can't promise a lock won't happen.
-- **Your bank logins are saved as plain text** in `sync/data/` on your computer. Anyone who can open your files can read them. Use a computer you trust, with disk encryption on, and keep the folder out of Dropbox, OneDrive and shared backups.
+- **Your bank logins are saved encrypted, but they are not out of reach.** The key is held by Windows, the Mac Keychain or the Linux keyring for your user, so a copied file or a backup can't be opened elsewhere. A harmful program running as you, or someone sitting at your unlocked computer, could still get to them. To be asked for a passphrase at every sync, run `npm run bank -- --passphrase`.
+- **Your transactions and the dashboard's own keys are not encrypted** (`.wrangler/` and `.dev.vars`). Turn on disk encryption (BitLocker, FileVault or LUKS), and choose a dashboard passphrase you don't use anywhere else.
 - **It only reads.** There is no code here that moves money. The saved logins are still your real logins, so protect them.
 - **This is not financial advice.** The date is arithmetic on the numbers you give it. For serious debt, speak to a professional or a free service such as Paamonim.
 
@@ -105,7 +106,8 @@ It uses fixed rates. It doesn't model prime-linked or index-linked loans, so che
 ## Good to know
 
 - **Backup:** stop the app and copy the `.wrangler/state` folder. It holds all your data.
-- **Update:** download the new version over the old one, then run `npm install` and `npm run setup`. Your keys and data stay.
+- **Update:** download the new version over the old one, then run `npm install` and `npm run setup`. Your keys and data stay. Logins saved by version 1.0 as plain text are encrypted the next time you run `npm run bank` or `npm run sync`. Delete any old copies or backups of `sync/data` too.
+- **New computer:** add your bank logins again there. The saved ones only open where they were saved, unless you locked them with a passphrase.
 - **On your phone:** it only opens on the computer that runs it. To reach it elsewhere, see [Put it online](docs/put-it-online.md), and read the warnings there first.
 - **Tests:** `npm test` and `npm run typecheck`.
 

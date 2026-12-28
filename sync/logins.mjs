@@ -1,9 +1,10 @@
-// npm run bank: add, replace or remove a bank or card login. They are saved on this computer only, in sync/data/logins.json.
+// npm run bank: add, replace or remove a bank or card login. They are saved encrypted, on this computer only.
+//   npm run bank -- --passphrase   lock them with a passphrase, asked for at every sync
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ask, npm } from "../scripts/lib.mjs";
-import { COMPANIES, read, write } from "./common.mjs";
+import { COMPANIES, openVault, read, write } from "./common.mjs";
 import { findBrowser } from "./browser.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -15,13 +16,14 @@ if (!existsSync(join(here, "node_modules", "israeli-bank-scrapers"))) {
 const { SCRAPERS } = await import("israeli-bank-scrapers");
 const LABEL = { username: "User name", userCode: "User code", id: "ID number (teudat zehut)", nationalID: "ID number (teudat zehut)", num: "Identification code (kod mezahe)", card6Digits: "Last 6 digits of the card", password: "Password", email: "Email", phoneNumber: "Phone number, like +972501234567" };
 
-const logins = read("logins.json", []);
 console.log(`
 Before you add a login, know what this does:
   - It signs in as you and reads your transactions. It cannot move money.
   - Your bank's terms may not allow automatic sign-in, and repeated wrong passwords can lock you out.
-  - The login is saved as plain text on this computer. Use this only on a computer you trust, with disk encryption on.
+  - The login is saved encrypted on this computer. A program running as you could still open it, so use a computer you trust.
 `);
+await openVault({ create: true, passphrase: process.argv.includes("--passphrase") });
+const logins = read("logins.json", []);
 if (logins.length) console.log(`Saved: ${logins.map((l) => l.name).join(", ")}\n`);
 const names = Object.keys(COMPANIES).filter((c) => SCRAPERS[c]);
 names.forEach((c, i) => console.log(`${String(i + 1).padStart(3)}. ${COMPANIES[c]}`));
