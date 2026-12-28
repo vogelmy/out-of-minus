@@ -2,7 +2,7 @@
 
 You don't need this. The app works fully on your own computer. Do it only if you want to open the dashboard from your phone or share it with your partner.
 
-**What changes:** your balances and transactions will be stored in your Cloudflare account, and the sign-in page will be reachable by anyone who finds the address. Your bank logins still stay on your computer. Use a long passphrase and the 6-digit code.
+**What changes:** your balances and transactions will be stored in your Cloudflare account, and the sign-in page will be reachable by anyone who finds the address. Your bank logins still stay on your computer. Your transactions there are protected by the sign-in and by Cloudflare, not by the encryption on your computer. The app refuses to sign anyone in online unless a 6-digit code is set and the passphrase has 12 letters or more.
 
 You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account. Run these in the project folder.
 
@@ -23,7 +23,7 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account. Run these 
    npx wrangler deploy -c wrangler.deploy.jsonc
    ```
 
-4. Set the four secrets. Each command asks for the value. Use new values, not the ones in `.dev.vars`.
+4. Set the four secrets. Each command asks for the value. Use new values, not the ones from this computer.
 
    ```
    npx wrangler secret put DASH_PASSWORD -c wrangler.deploy.jsonc
@@ -39,17 +39,15 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account. Run these 
    node -e "console.log([...require('crypto').randomBytes(32)].map(b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b%32]).join(''))"
    ```
 
-5. Send your transactions there. Set `OOM_URL` to the address that step 3 printed and `OOM_TOKEN` to your `INGEST_TOKEN`, then run `npm run sync`.
+5. Send your transactions there. This asks for the address that step 3 printed and for your `INGEST_TOKEN`, and saves them encrypted. After that, `npm run sync` sends to that address. `npm run online -- off` goes back to this computer.
 
    ```
-   # Mac and Linux
-   OOM_URL=https://your-address OOM_TOKEN=your-token npm run sync
+   npm run online
    ```
 
-   ```
-   # Windows PowerShell
-   $env:OOM_URL="https://your-address"; $env:OOM_TOKEN="your-token"; npm run sync
-   ```
+6. Turn on two-step sign-in for your Cloudflare account. Anyone who gets into it can read the database.
+
+**Updating a copy from version 1.0 or 1.1?** If it has no `TOTP_SECRET`, or a passphrase under 12 letters, set them as in step 4 before you publish the new version. Otherwise you can't sign in until you do.
 
 Never set `DEMO` on a copy with real data. It turns the sign-in off.
 

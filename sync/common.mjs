@@ -1,10 +1,10 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ask, readVars, stop } from "../scripts/lib.mjs";
+import { ROOT, ask, stop } from "../scripts/lib.mjs";
 import { SECRET_FILES, makeVault, readFile, writeFile } from "./vault.mjs";
 
 export const DATA = join(dirname(fileURLToPath(import.meta.url)), "data");
-const vault = makeVault(DATA, { ask });
+export const vault = makeVault(DATA, { ask, alsoLocked: ["data.locked", "data.locked.before"].map((f) => join(ROOT, ".wrangler", f)) });
 /** Before the first read or write of a login or token. If it can't be opened, stop here, before any bank is contacted. */
 export const openVault = (o) => vault.open(o).catch((e) => stop(e.message));
 export const read = (name, fallback) => (SECRET_FILES.includes(name) ? vault.read(name, fallback) : readFile(DATA, name) ?? fallback);
@@ -17,13 +17,15 @@ export const COMPANIES = {
   isracard: "Isracard · ישראכרט", amex: "American Express Israel · אמריקן אקספרס", visaCal: "Visa Cal · כאל", max: "Max · מקס", behatsdaa: "Behatsdaa · בהצדעה", beyahadBishvilha: "Beyahad Bishvilha · ביחד בשבילך",
 };
 
-const URL_ = (process.env.OOM_URL || "http://localhost:8787").replace(/\/$/, "");
 export async function send(path, body) {
-  const token = process.env.OOM_TOKEN || readVars().INGEST_TOKEN;
+  const keys = read("keys.json", {}), online = process.env.OOM_URL ? null : keys.ONLINE_URL; // saved by "npm run online"
+  const URL_ = (process.env.OOM_URL || online || "http://localhost:8787").replace(/\/$/, "");
+  const token = process.env.OOM_TOKEN || (online ? keys.ONLINE_TOKEN : keys.INGEST_TOKEN);
+  if (!/^https:\/\//.test(URL_) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(URL_)) stop(`${URL_} is not a safe address. Your transactions are only sent over https, or to this computer.`);
   if (!token) stop('First run "npm run setup".');
   let r;
   try { r = await fetch(URL_ + path, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) }); }
-  catch { throw new Error(`The dashboard is not answering at ${URL_}. Start it with "npm start" in another window.`); }
+  catch { throw new Error(`The dashboard is not answering at ${URL_}. ${online || process.env.OOM_URL ? "Check your connection." : 'Start it with "npm start" in another window.'}`); }
   if (!r.ok) throw new Error(`The dashboard refused the data (${r.status}): ${(await r.text()).slice(0, 200)}`);
   return r.json();
 }

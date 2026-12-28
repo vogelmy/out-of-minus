@@ -34,9 +34,11 @@ There is also a page to go through together as a couple, one number for "what ca
 You need [Node.js](https://nodejs.org) 22.22.2 or newer. Download this repository, open a terminal in its folder and run:
 
 ```
-npm install
+npm ci
 npm run demo
 ```
+
+`npm ci` installs exactly the versions that were tested, and none of them may run its own code while installing.
 
 Open http://localhost:8788. There are no logins, and nothing there can be changed.
 
@@ -62,8 +64,9 @@ Google Chrome or Microsoft Edge is used to read the banks. Without either, a bro
 
 - **Your bank may not allow it.** The sync signs in to the bank's website as you. That may be against your bank's terms, and it could affect who is responsible if something goes wrong. Check first. It is your decision and your risk.
 - **It can lock you out.** Repeated wrong passwords can block an online account. The sync pauses a login after two refused sign-ins, or at once if the bank says the account is blocked, but it can't promise a lock won't happen.
-- **Your bank logins are saved encrypted, but they are not out of reach.** The key is held by Windows, the Mac Keychain or the Linux keyring for your user, so a copied file or a backup can't be opened elsewhere. A harmful program running as you, or someone sitting at your unlocked computer, could still get to them. To be asked for a passphrase at every sync, run `npm run bank -- --passphrase`.
-- **Your transactions and the dashboard's own keys are not encrypted** (`.wrangler/` and `.dev.vars`). Turn on disk encryption (BitLocker, FileVault or LUKS), and choose a dashboard passphrase you don't use anywhere else.
+- **Everything it saves is encrypted while the app is closed:** bank logins, transactions and the dashboard's keys. The key is held by Windows, the Mac Keychain or the Linux keyring for your user, so a copied file can't be opened elsewhere. To type a passphrase each time instead, run `npm run bank -- --passphrase`.
+- **That is not protection from everything.** While the app is open, the transactions are readable on your disk, and so they are after a power cut, until you start and close the app again or run `npm run lock`. A harmful program running as you, or someone at your unlocked computer, could still get to everything. Turn on disk encryption (BitLocker, FileVault or LUKS) too.
+- **Make a backup** with `npm run backup`. If Windows is reinstalled, an administrator resets your Windows password, or the computer breaks, nobody can open the saved files any more, including you.
 - **It only reads.** There is no code here that moves money. The saved logins are still your real logins, so protect them.
 - **Do the five steps in [Keep it safe](docs/keep-it-safe.md) first.** They take about 20 minutes, not counting the time your computer needs to encrypt its disk.
 - **This is not financial advice.** The date is arithmetic on the numbers you give it. For serious debt, speak to a professional or a free service such as Paamonim.
@@ -86,8 +89,8 @@ Your figures stay in a database file inside this folder. The dashboard only answ
 
 **United States**, two ways:
 
-- `npm run us:link` with your own free or paid [Plaid](https://plaid.com) keys. Which banks you can reach depends on your Plaid account.
-- Download a card's activity as CSV, put it in `sync/us/import/`, and run `npm run sync`. The file name becomes the card's name.
+- `npm run us:link` with your own free or paid [Plaid](https://plaid.com) keys. Which banks you can reach depends on your Plaid account. `npm run us:unlink` cuts the access again.
+- Download a card's activity as CSV, put it in `sync/us/import/`, and run `npm run sync`. The file name becomes the card's name. The file is deleted after it is read, so no readable copy stays.
 
 Dollars are turned into shekels at the Bank of Israel rate.
 
@@ -96,7 +99,7 @@ Dollars are turned into shekels at the Bank of Israel rate.
 - **The month can start on any day from 1 to 28**, to match your salary or card billing day.
 - **Hebrew or English.** In Hebrew, the menu and the Home, Debt-free plan, Family, Simple, Spending, Budget, Review and Settings pages are translated. The other pages, and the tips and alerts, are still in English. Help is welcome: the words are in `web/src/i18n.ts`.
 - **Spending groups** are yours to rename and change.
-- **The Ask page** answers questions about your money. It is off until you add your own `ANTHROPIC_API_KEY` to `.dev.vars`, and Anthropic charges you for use.
+- **The Ask page** answers questions about your money. It is off until you add your own Anthropic API key with `npm run ask:key`, and Anthropic charges you for use. It can suggest changes, but nothing changes until you press Confirm.
 
 ## How the date is worked out
 
@@ -106,11 +109,14 @@ It uses fixed rates. It doesn't model prime-linked or index-linked loans, so che
 
 ## Good to know
 
-- **Backup:** stop the app and copy the `.wrangler/state` folder. It holds all your data.
-- **Update:** download the new version over the old one, then run `npm install` and `npm run setup`. Your keys and data stay. Logins saved by version 1.0 as plain text are encrypted the next time you run `npm run bank` or `npm run sync`. Delete any old copies or backups of `sync/data` too.
-- **New computer:** add your bank logins again there. The saved ones only open where they were saved, unless you locked them with a passphrase.
+- **Close it with Ctrl+C.** That locks your data.
+- **Backup:** close the app and run `npm run backup`. It makes one file in `backups/`, locked with a passphrase you choose, that opens on any computer. Keep a copy somewhere else. Bank logins and keys are not in it. To put it back: `npm run restore backups/FILE.oom`.
+- **Update:** close the app, download the new version over the old one, and run `npm ci`, `npm run setup` and `npm run backup`. Your keys and data stay. Whatever version 1.0 or 1.1 left readable is encrypted at the first `npm run setup`, `npm start` or `npm run bank`, and the readable copy is removed. Delete your own old copies of `sync/data`, `.dev.vars` and `.wrangler` too.
+- **New computer:** download the app there fresh, run `npm run setup`, restore your backup, and add your bank logins again. Don't copy `sync/data` or `.wrangler`: they only open where they were made, unless you locked them with a passphrase.
+- **Forgot the dashboard's passphrase?** `npm run setup -- --new-passphrase`. Your data stays.
+- **Remove it:** `npm run remove` disconnects US banks and deletes the logins, keys and transactions from this computer. Then delete the folder.
 - **On your phone:** it only opens on the computer that runs it. To reach it elsewhere, see [Put it online](docs/put-it-online.md), and read the warnings there first.
-- **Tests:** `npm test` and `npm run typecheck`.
+- **Tests:** `npm test`, `npm run test:app` (uses the whole app in a temporary copy) and `npm run typecheck`.
 
 ## Credits
 

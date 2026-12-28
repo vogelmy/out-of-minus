@@ -2,7 +2,7 @@
 import { checkPurchase, findDuplicates, getDayPattern, getOneThing } from "./advice";
 import { checkPassphrase, clearCookie, hasIngestToken, isSignedIn, loginHtml, mintCookie } from "./auth";
 import { ruleMatches } from "./categories";
-import { chat } from "./chat";
+import { applyChange, chat } from "./chat";
 import { cycleKey } from "./cycle";
 import { getPayoff } from "./debts";
 import type { Env } from "./env";
@@ -25,7 +25,10 @@ const json = (data: unknown, status = 200, headers: Record<string, string> = {})
 const WINDOW = 900, MAX_TRIES = 8;
 
 async function login(req: Request, env: Env, https: boolean): Promise<Response> {
-  const ip = req.headers.get("cf-connecting-ip") ?? "local";
+  // on the internet a passphrase alone is not enough, so the app refuses to open without the second step
+  if (https && (!env.TOTP_SECRET || (env.DASH_PASSWORD ?? "").length < 12)) return json({ ok: false, error: "To use this online, set TOTP_SECRET and a passphrase of 12 letters or more. See docs/put-it-online.md." }, 403);
+  // Cloudflare sets this header itself; on your own computer anyone could type it to get more tries
+  const ip = env.LOCAL === "1" ? "local" : req.headers.get("cf-connecting-ip") ?? "local";
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare(`DELETE FROM login_attempts WHERE ts < ?1`).bind(now - WINDOW).run();
   const tries = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ?1`).bind(ip).first()) as any;
@@ -97,6 +100,11 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname, q = url.searchParams, demo = env.DEMO === "1", method = req.method;
     try {
+      // On your own computer only its own address is answered, so a website can't pretend to be the app.
+      if (env.LOCAL === "1" && !["localhost", "127.0.0.1"].includes(url.hostname)) return json({ error: "not allowed" }, 403);
+      // Changes are only taken from the app's own pages. The sync scripts send no Origin.
+      const origin = req.headers.get("origin");
+      if (method !== "GET" && method !== "HEAD" && origin && origin !== url.origin) return json({ error: "not allowed" }, 403);
       const settings = await loadSettings(env.DB);
       if (demo && method !== "GET" && path !== "/api/chat") return json({ error: "The demo is read-only. Run your own copy to make changes." }, 403);
 
@@ -166,6 +174,11 @@ export default {
         case "GET /api/installments": return json(await getInstallments(env));
         case "GET /api/providers":
           return json(((await env.DB.prepare(`SELECT provider, last_ok, last_fail, fails, last_error, paused FROM provider_health ORDER BY provider`).all()).results ?? []).map((r: any) => ({ ...r, name: r.provider, paused: !!r.paused })));
+        case "POST /api/chat/apply": { // the person pressed the button under a suggested change
+          const b = (await req.json()) as { name?: string; input?: Record<string, unknown> };
+          const r = await applyChange(env, settings, b);
+          return json(r.data, r.status);
+        }
         case "POST /api/chat": { const r = await chat(env, settings, (await req.json()) as any, demo); return json(r.data, r.status); }
       }
       if (path === "/api/exclusions") return await exclusions(req, env, url);

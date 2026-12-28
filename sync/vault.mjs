@@ -8,7 +8,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, wri
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-export const SECRET_FILES = ["logins.json", "plaid.secret.json", "us-items.secret.json"];
+export const SECRET_FILES = ["keys.json", "logins.json", "plaid.secret.json", "us-items.secret.json"];
 const KEYFILE = "vault.json", SERVICE = "out-of-minus";
 
 function seal(key, text, label) {
@@ -23,6 +23,24 @@ function unseal(key, box, label) {
   d.setAuthTag(Buffer.from(box.tag, "base64"));
   return Buffer.concat([d.update(Buffer.from(box.data, "base64")), d.final()]).toString("utf8");
 }
+const MARK = Buffer.from("OOM1");
+/** The same for a whole file: mark, nonce, tag, data. */
+export function sealBytes(key, label, plain) {
+  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key, iv);
+  c.setAAD(Buffer.from(label));
+  const data = Buffer.concat([c.update(plain), c.final()]);
+  return Buffer.concat([MARK, iv, c.getAuthTag(), data]);
+}
+export function openBytes(key, label, box) {
+  if (box.length < 32 || !box.subarray(0, 4).equals(MARK)) throw new Error("This is not a locked Out of Minus file.");
+  const d = createDecipheriv("aes-256-gcm", key, box.subarray(4, 16), { authTagLength: 16 });
+  d.setAAD(Buffer.from(label));
+  d.setAuthTag(box.subarray(16, 32));
+  try { return Buffer.concat([d.update(box.subarray(32)), d.final()]); }
+  catch { throw new Error("The key does not fit, or the file was changed or damaged. Nothing was overwritten."); }
+}
+export const passphraseKey = (pass, salt) => scryptSync(pass.normalize("NFC"), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 2 ** 20 });
+
 /** Written to the side first, so a crash can't leave half a file. */
 export function writeFile(dir, name, value) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -53,16 +71,19 @@ const STORES = {
     on: "darwin", where: "your Mac's Keychain",
     save: (id, key) => run("/usr/bin/security", ["-i"], `add-generic-password -U -s ${SERVICE} -a ${id} -w ${key}\n`) !== null ? {} : null,
     load: (v) => run("/usr/bin/security", ["find-generic-password", "-s", SERVICE, "-a", v.id, "-w"]),
+    drop: (v) => run("/usr/bin/security", ["delete-generic-password", "-s", SERVICE, "-a", v.id]),
   },
   linux: {
     on: "linux", where: "your desktop keyring",
     save: (id, key) => run("secret-tool", ["store", "--label=Out of Minus", "service", SERVICE, "id", id], key) !== null ? {} : null,
     load: (v) => run("secret-tool", ["lookup", "service", SERVICE, "id", v.id]),
+    drop: (v) => run("secret-tool", ["clear", "service", SERVICE, "id", v.id]),
   },
 };
-const stretch = (pass, salt) => scryptSync(pass.normalize("NFC"), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 2 ** 20 });
+const stretch = passphraseKey;
 
-export function makeVault(dir, { ask, platform = process.platform, stores = STORES } = {}) {
+/** `alsoLocked`: other files that only this key opens. A new key is never made while one of them exists. */
+export function makeVault(dir, { ask, platform = process.platform, stores = STORES, alsoLocked = [] } = {}) {
   let key = null;
   const files = () => SECRET_FILES.filter((n) => existsSync(join(dir, n)));
 
@@ -73,7 +94,7 @@ export function makeVault(dir, { ask, platform = process.platform, stores = STOR
   async function withPassphrase(k) {
     let pass = "";
     while (pass.length < 12) {
-      pass = await ask("Choose a passphrase to lock your logins (12 letters or more, nothing shows while you type): ", { hidden: true });
+      pass = await ask("Choose a passphrase to lock your logins and transactions (12 letters or more, nothing shows while you type): ", { hidden: true });
       if (pass.length < 12 && !process.stdin.isTTY) throw new Error("The passphrase must be 12 letters or more.");
     }
     if ((await ask("The same passphrase again: ", { hidden: true })) !== pass) throw new Error("The two passphrases are different, so nothing was changed.");
@@ -101,17 +122,27 @@ export function makeVault(dir, { ask, platform = process.platform, stores = STOR
       throw new Error("The saved logins stay locked. No bank was contacted.");
     }
     const b64 = stores[v.kind]?.load(v), k = Buffer.from(b64 || "", "base64");
-    if (k.length !== 32) throw new Error(`Your saved logins can't be opened. They only open on the computer and for the user that saved them. No bank was contacted.\nIf this is a new computer or user, delete the folder ${dir} and add your logins again.`);
+    if (k.length !== 32) throw new Error(`Your saved logins can't be opened. They only open on the computer and for the user that saved them. No bank was contacted.\nIf this is a new computer or user, see "New computer" in README.md.`);
     return k;
   }
 
+  const need = () => { if (!key) throw new Error("The vault is not open."); return key; };
   const vault = {
+    sealBytes: (label, plain) => sealBytes(need(), label, plain),
+    openBytes: (label, box) => openBytes(need(), label, box),
+    /** Throws the key away. Whatever it locked can never be opened again. */
+    forget() {
+      const v = readFile(dir, KEYFILE);
+      if (v) stores[v.kind]?.drop?.(v);
+      rmSync(join(dir, KEYFILE), { force: true });
+      key = null;
+    },
     /** Call once before reading or writing a secret file. Also locks files left open by an older version. */
     async open({ create: make = false, passphrase = false } = {}) {
       const v = readFile(dir, KEYFILE), found = files();
       const open = found.filter((n) => !readFile(dir, n)?.locked);
       if (v) key = await load(v);
-      else if (found.length > open.length) throw new Error(`The key file ${join(dir, KEYFILE)} is missing, so your saved logins can't be opened. No bank was contacted.\nPut it back from a backup, or delete the folder ${dir} and add your logins again.`);
+      else if (found.length > open.length || alsoLocked.some((f) => existsSync(f))) throw new Error(`The key file ${join(dir, KEYFILE)} is missing, so your saved logins and transactions can't be opened. Nothing was changed, and no bank was contacted.\nPut that file back, or see "New computer" in README.md.`);
       else if (make || open.length) console.log(`Your logins are locked with ${await create(passphrase)}.`);
       if (v && passphrase && v.kind !== "passphrase") console.log(`Your logins are now locked with ${await withPassphrase(key)}.`);
       for (const n of open) {

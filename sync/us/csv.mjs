@@ -1,7 +1,7 @@
 // US cards Plaid can't reach: download the activity as CSV, put it in sync/us/import, and run "npm run sync".
 // The file name becomes the card's name: "Harbor Rewards.csv" -> Harbor Rewards.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sendPayload } from "../common.mjs";
@@ -54,11 +54,12 @@ export async function importCsv(fx) {
     try {
       const p = csvPayload(readFileSync(join(DIR, f), "utf8"), name, fx.USD);
       await sendPayload({ ...p, fx }, { status: "ok", providers_ok: [name] });
-      mkdirSync(join(DIR, "done"), { recursive: true });
-      renameSync(join(DIR, f), join(DIR, "done", `${Date.now()}-${f}`));
-      console.log(`${name}: ${p.transactions.length} transactions from the file.`);
+      rmSync(join(DIR, f)); // it is on the dashboard now, and a readable copy should not stay here
+      console.log(`${name}: ${p.transactions.length} transactions from the file. The file was deleted; you can download it again from the card's site.`);
     } catch (e) { console.log(e.message); out.push({ name, ok: false, error: "SYNC_FAILED" }); continue; }
     out.push({ name, ok: true });
   }
+  const older = join(DIR, "done"), left = existsSync(older) ? readdirSync(older).length : 0;
+  if (left) console.log(`${left} card files from earlier imports are still readable in ${older}. You can delete them.`);
   return out;
 }

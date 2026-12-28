@@ -11,7 +11,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 if (!existsSync(join(here, "node_modules", "israeli-bank-scrapers"))) {
   console.log("Installing the bank reader (once)...");
   // a browser you already have is used; otherwise the reader brings its own
-  npm("install --no-fund --no-audit", { cwd: here, extraEnv: findBrowser() ? { PUPPETEER_SKIP_DOWNLOAD: "true" } : {} });
+  // exactly the versions that were tested, and no package may run its own code while installing
+  npm("ci --ignore-scripts --no-fund --no-audit", { cwd: here });
+  if (!findBrowser()) npm("exec -- puppeteer browsers install chrome", { cwd: here });
 }
 const { SCRAPERS } = await import("israeli-bank-scrapers");
 const LABEL = { username: "User name", userCode: "User code", id: "ID number (teudat zehut)", nationalID: "ID number (teudat zehut)", num: "Identification code (kod mezahe)", card6Digits: "Last 6 digits of the card", password: "Password", email: "Email", phoneNumber: "Phone number, like +972501234567" };

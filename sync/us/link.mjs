@@ -14,6 +14,8 @@ if (!read("plaid.secret.json", null)) {
   write("plaid.secret.json", { client_id, secret, env });
 }
 const PORT = 8790, key = randomBytes(24).toString("hex"), nonce = randomBytes(16).toString("base64");
+// only this page's own script and Plaid's may run, and it may only talk to this computer and to Plaid
+const CSP = `default-src 'none'; script-src 'nonce-${nonce}' https://cdn.plaid.com/link/v2/stable/link-initialize.js; style-src 'unsafe-inline'; frame-src https://cdn.plaid.com; connect-src 'self' https://production.plaid.com https://sandbox.plaid.com; img-src 'self' data: https://cdn.plaid.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 const page = `<!doctype html><meta charset="utf-8"><title>Link a US bank</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font:16px/1.5 system-ui;max-width:32rem;margin:15vh auto;padding:0 1rem}button{font:inherit;padding:.7rem 1.2rem;border:0;border-radius:.6rem;background:#4f46e5;color:#fff;cursor:pointer}</style>
 <h1>Link a US bank or card</h1><p>Plaid opens your bank's sign-in. Your password goes to the bank and Plaid, not to this app.</p><button id="go">Choose a bank</button><p id="msg" role="status"></p>
@@ -28,7 +30,7 @@ createServer(async (req, res) => {
   const reply = (status, data) => { res.writeHead(status, { "content-type": "application/json" }); res.end(JSON.stringify(data)); };
   // another website open in the browser must not be able to use this page
   if (![`localhost:${PORT}`, `127.0.0.1:${PORT}`].includes(req.headers.host)) return reply(403, { error: "no" });
-  if (req.method === "GET" && req.url === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY" }); return res.end(page); }
+  if (req.method === "GET" && req.url === "/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-frame-options": "DENY", "content-security-policy": CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" }); return res.end(page); }
   if (req.method !== "POST" || req.headers["x-key"] !== key) return reply(403, { error: "no" });
   try {
     let raw = "";

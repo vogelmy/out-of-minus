@@ -1,0 +1,10 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/", "/web", "/sync"]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # a hijacked release is usually found within days
+    groups: { all: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

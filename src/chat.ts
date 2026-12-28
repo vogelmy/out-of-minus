@@ -1,8 +1,10 @@
+/** Changes are only suggested. Shop names in transactions are written by strangers, and one could try to give the assistant orders.
+ * So nothing is changed until the person presses the button, and the button's text is written here, not by the assistant. */
 /** The Ask page. Optional: it needs your own Anthropic API key, and it sends the figures below to Anthropic to answer. */
 import Anthropic from "@anthropic-ai/sdk";
 import { cycleKey, shiftMonth, today } from "./cycle";
 import { getOverview } from "./queries";
-import { TOOLS, WRITE_TOOLS, runTool } from "./tools";
+import { TOOLS, WRITE_TOOLS, describeChange, runTool } from "./tools";
 import type { Env } from "./env";
 import type { Settings } from "./settings";
 
@@ -11,7 +13,7 @@ export const DEFAULT_MODEL = "claude-opus-5-6";
 export async function chat(env: Env, settings: Settings, body: { message?: string; history?: { role: string; content: string }[] }, readOnly: boolean) {
   const message = String(body.message ?? "").trim().slice(0, 4000);
   if (!message) return { status: 400, data: { error: "empty message" } };
-  if (!env.ANTHROPIC_API_KEY) return { status: 400, data: { error: "The Ask page is off. Add ANTHROPIC_API_KEY to .dev.vars to turn it on." } };
+  if (!env.ANTHROPIC_API_KEY) return { status: 400, data: { error: "The Ask page is off. Run \"npm run ask:key\" to turn it on." } };
 
   const month = cycleKey();
   const ov = await getOverview(env, month, settings);
@@ -29,13 +31,13 @@ export async function chat(env: Env, settings: Settings, body: { message?: strin
     `SPENDING BY MONTH AND CATEGORY:`, ...trend.map((r) => `  ${r.month} ${r.category}: ${f(r.spent)}`),
   ].join("\n");
 
-  const system = `You are the money assistant for a household in Israel. Answer from the data below, and use the tools to look deeper${readOnly ? "" : " or to change budgets, debts and rules when asked"}.
+  const system = `You are the money assistant for a household in Israel. Answer from the data below, and use the tools to look deeper${readOnly ? "" : " or to suggest changes to budgets, debts and rules when asked"}.
 
 - Amounts are in shekels, written like ₪1,234. Be short and lead with the number they asked for.
 - Reply in the language of the question.
 - Card bills and transfers between their own accounts are already left out, so spending figures are real spending.
 - If the data doesn't answer the question, say so. Never invent a number.
-- ${readOnly ? "This is a read-only demo with made-up data. You cannot change anything." : "When they ask for a change, make it and say plainly what changed. Never make a change they did not ask for."}
+- ${readOnly ? "This is a read-only demo with made-up data. You cannot change anything." : "When they ask for a change, use the tool. It shows them a button, and nothing changes until they press it, so say it is ready to confirm, never that it is done. Never suggest a change they did not ask for."}
 - You cannot move money or reach their bank.
 - Giving to charity (tzedakah, maaser) is their choice: never suggest cutting it.
 - This is not financial advice. For large decisions, suggest a professional or a free budgeting service.
@@ -52,14 +54,14 @@ ${context}`;
   ];
   while (messages[0].role !== "user") messages.shift();
   const tools = readOnly ? TOOLS.filter((t) => !WRITE_TOOLS.includes(t.name)) : TOOLS;
-  const actions: string[] = [];
+  const changes: { name: string; input: unknown; text: string }[] = [];
   try {
     for (let turn = 0; turn < 8; turn++) {
       const res = await client.messages.create({ model: env.CLAUDE_MODEL || DEFAULT_MODEL, max_tokens: 8000, system, tools, messages });
-      if (res.stop_reason === "refusal") return { status: 200, data: { reply: "I couldn't answer that one. Try asking it another way.", actions } };
+      if (res.stop_reason === "refusal") return { status: 200, data: { reply: "I couldn't answer that one. Try asking it another way.", changes } };
       if (res.stop_reason !== "tool_use") {
         const reply = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n").trim();
-        return { status: 200, data: { reply: reply || "No answer came back. Try again.", actions, changed: actions.length > 0 } };
+        return { status: 200, data: { reply: reply || "No answer came back. Try again.", changes } };
       }
       messages.push({ role: "assistant", content: res.content });
       const results: Anthropic.ToolResultBlockParam[] = [];
@@ -67,8 +69,13 @@ ${context}`;
         if (b.type !== "tool_use") continue;
         try {
           if (readOnly && WRITE_TOOLS.includes(b.name)) throw new Error("not available in the demo");
+          if (WRITE_TOOLS.includes(b.name)) {
+            const text = await describeChange(b.name, b.input as any, env);
+            if (changes.length < 5) changes.push({ name: b.name, input: b.input, text });
+            results.push({ type: "tool_result", tool_use_id: b.id, content: `Not changed yet. The person now sees a button: "${text}"` });
+            continue;
+          }
           const out = await runTool(b.name, b.input as any, env, settings);
-          if (out.changed) actions.push(out.result);
           results.push({ type: "tool_result", tool_use_id: b.id, content: out.result });
         } catch (e) {
           results.push({ type: "tool_result", tool_use_id: b.id, content: `Tool failed: ${(e as Error).message}`, is_error: true });
@@ -76,8 +83,14 @@ ${context}`;
       }
       messages.push({ role: "user", content: results });
     }
-    return { status: 200, data: { reply: "That took too many steps. Try something narrower.", actions, changed: actions.length > 0 } };
+    return { status: 200, data: { reply: "That took too many steps. Try something narrower.", changes } };
   } catch (e) {
     return { status: 502, data: { error: `Claude could not answer: ${(e as Error).message}` } };
   }
+}
+
+export async function applyChange(env: Env, settings: Settings, b: { name?: string; input?: Record<string, unknown> }) {
+  if (!b.name || !WRITE_TOOLS.includes(b.name) || !b.input || typeof b.input !== "object") return { status: 400, data: { error: "not a change" } };
+  try { const out = await runTool(b.name, b.input, env, settings); return { status: out.changed ? 200 : 400, data: out.changed ? { ok: true, result: out.result } : { error: out.result } }; }
+  catch { return { status: 400, data: { error: "That change could not be made." } }; }
 }

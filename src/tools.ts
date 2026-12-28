@@ -159,6 +159,24 @@ export const WRITE_TOOLS = ["set_budget", "delete_budget", "update_debt", "add_e
 
 const money = (n: number) => "₪" + Math.round(n).toLocaleString("en-US");
 
+/** What a suggested change would do, in plain words, for the button. Throws if it makes no sense. */
+export async function describeChange(name: string, input: any, env: Env): Promise<string> {
+  const num = (v: unknown) => { const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error("invalid number"); return n; };
+  const word = (v: unknown) => { const s = String(v ?? "").trim(); if (!s) throw new Error("something is missing"); return s.slice(0, 80); };
+  if (name === "set_budget") return `Set the budget for ${word(input.category)} to ${money(num(input.monthly_limit))} a month`;
+  if (name === "delete_budget") return `Remove the budget for ${word(input.category)}`;
+  if (name === "add_exclusion_rule") return `Stop counting every transaction that contains "${word(input.pattern)}" as spending`;
+  if (name !== "update_debt") throw new Error("not a change");
+  const cur = (await env.DB.prepare(`SELECT name FROM debts WHERE id = ?1`).bind(word(input.id)).first()) as any;
+  if (!cur) throw new Error("No debt with that id. Use list_debts.");
+  const parts = [
+    input.balance !== undefined && `balance ${money(num(input.balance))}`, input.monthly_payment !== undefined && `${money(num(input.monthly_payment))} a month`,
+    input.payments_left !== undefined && `${num(input.payments_left)} payments left`, input.rate !== undefined && `${(num(input.rate) * 100).toFixed(1)}% a year`, input.note !== undefined && `note "${String(input.note).slice(0, 80)}"`,
+  ].filter(Boolean);
+  if (!parts.length) throw new Error("nothing to change");
+  return `Update ${cur.name}: ${parts.join(", ")}`;
+}
+
 export async function runTool(
   name: string,
   input: any,

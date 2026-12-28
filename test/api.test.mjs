@@ -157,3 +157,37 @@ test("the invented family holds together", async () => {
   assert.ok(f.weekly);
   assert.equal(a.billsExplained, a.billsTotal);
 });
+
+test("another website can't change anything, and another address is not answered", async () => {
+  const from = (origin) => call("/api/budget", { method: "POST", body: { category: "Test", monthly_limit: 1 }, headers: { origin } });
+  assert.equal((await from("https://evil.example")).status, 403);
+  assert.equal((await from("http://localhost:3000")).status, 403);
+  assert.equal((await from("null")).status, 403);
+  assert.equal((await from("http://localhost")).status, 200);
+  const local = await start({ LOCAL: "1" });
+  assert.equal((await local.dispatchFetch("http://evil.example/")).status, 403);
+  assert.equal((await local.dispatchFetch("http://localhost/")).status, 401);
+  await local.dispose();
+});
+test("online, a passphrase alone or a short one never signs in", async () => {
+  const online = async (vars, password) => { const m = await start(vars); const r = await m.dispatchFetch("https://money.example/login", { method: "POST", body: JSON.stringify({ password }) }); await m.dispose(); return r.status; };
+  assert.equal(await online({}, PASS), 403);
+  assert.equal(await online({ TOTP_SECRET: "ABCDEFGHIJKLMNOP", DASH_PASSWORD: "short" }, "short"), 403);
+  assert.equal(await online({ TOTP_SECRET: "ABCDEFGHIJKLMNOP" }, PASS), 401);
+});
+test("a change suggested on the Ask page needs the person's own click", async () => {
+  const apply = (body, o = {}) => call("/api/chat/apply", { method: "POST", body, ...o });
+  const good = { name: "set_budget", input: { category: "Ask test", monthly_limit: 50 } };
+  assert.equal((await apply(good, { auth: false })).status, 401);
+  assert.equal((await apply(good, { headers: { origin: "https://evil.example" } })).status, 403);
+  assert.equal((await apply({ name: "search_transactions", input: {} })).status, 400);
+  assert.equal((await apply({ name: "set_budget", input: { category: "x", monthly_limit: -1 } })).status, 400);
+  assert.equal((await apply(good)).status, 200);
+});
+test("on this computer the limit on wrong passphrases can't be dodged with a header", async () => {
+  const m = await start({ LOCAL: "1" });
+  let last;
+  for (let i = 0; i < 9; i++) last = (await m.dispatchFetch("http://localhost/login", { method: "POST", headers: { "cf-connecting-ip": `10.0.0.${i}` }, body: JSON.stringify({ password: "no" }) })).status;
+  assert.equal(last, 429);
+  await m.dispose();
+});

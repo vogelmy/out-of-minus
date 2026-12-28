@@ -12,5 +12,7 @@ export interface Env {
   CLAUDE_MODEL?: string;
   /** "1" = no sign-in, nothing can be changed. Only for the made-up demo data. */
   DEMO?: string;
+  /** "1" when it runs on your own computer, so it answers only to that computer's own address. */
+  LOCAL?: string;
   ASSETS?: { fetch(req: Request): Promise<Response> };
 }

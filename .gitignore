@@ -14,6 +14,8 @@ sync/us/import/
 *.sqlite*
 demo/seed.sql
 backups/
+*.oom
+*.locked*
 # working notes
 PROGRESS.md
 *.log
