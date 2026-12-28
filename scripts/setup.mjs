@@ -1,12 +1,14 @@
 // npm run setup: asks two questions, makes the keys, prepares the database and builds the screens. Safe to run again.
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, writeFileSync } from "node:fs";
-import { VARS, ask, buildWeb, readVars, stop, wrangler } from "./lib.mjs";
+import { ROOT, VARS, ask, buildWeb, cloudFolder, readVars, stop, wrangler } from "./lib.mjs";
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const [major, minor, patch] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && (minor < 22 || (minor === 22 && patch < 2)))) stop(`This needs Node 22.22.2 or newer. You have ${process.versions.node}: https://nodejs.org`);
 
+const cloud = cloudFolder();
+if (cloud) stop(`This folder is inside "${cloud}", which copies your files to the internet. Your transactions would go with them.\nMove it somewhere else, such as your home folder, and run "npm run setup" again.\n${ROOT}`);
 const vars = readVars();
 if (existsSync(VARS) && vars.DASH_PASSWORD) {
   console.log("Your keys are already set (.dev.vars), so they stay as they are.");

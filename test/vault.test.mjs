@@ -65,3 +65,9 @@ test("switching to a passphrase keeps the logins, and nothing happens when there
   await again.open();
   assert.deepEqual(again.read("logins.json", []), LOGINS);
 });
+
+test("a folder that is copied to the cloud is noticed", async () => {
+  const { cloudFolder } = await import("../scripts/lib.mjs");
+  for (const p of ["C:\\Users\\a\\Dropbox\\out", "C:\\Users\\a\\OneDrive - Work\\x", "/Users/a/Library/Mobile Documents/x", "/home/a/Google Drive/x"]) assert.ok(cloudFolder(p), p);
+  for (const p of ["C:\\Projects\\out-of-minus", "/home/a/my-dropbox-notes/x", "/home/a/out-of-minus"]) assert.equal(cloudFolder(p), null, p);
+});

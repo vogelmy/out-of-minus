@@ -65,6 +65,7 @@ Google Chrome or Microsoft Edge is used to read the banks. Without either, a bro
 - **Your bank logins are saved encrypted, but they are not out of reach.** The key is held by Windows, the Mac Keychain or the Linux keyring for your user, so a copied file or a backup can't be opened elsewhere. A harmful program running as you, or someone sitting at your unlocked computer, could still get to them. To be asked for a passphrase at every sync, run `npm run bank -- --passphrase`.
 - **Your transactions and the dashboard's own keys are not encrypted** (`.wrangler/` and `.dev.vars`). Turn on disk encryption (BitLocker, FileVault or LUKS), and choose a dashboard passphrase you don't use anywhere else.
 - **It only reads.** There is no code here that moves money. The saved logins are still your real logins, so protect them.
+- **Do the five steps in [Keep it safe](docs/keep-it-safe.md) first.** They take about 20 minutes, not counting the time your computer needs to encrypt its disk.
 - **This is not financial advice.** The date is arithmetic on the numbers you give it. For serious debt, speak to a professional or a free service such as Paamonim.
 
 ## What leaves your computer

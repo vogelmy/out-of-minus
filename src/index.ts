@@ -15,7 +15,9 @@ import { accuracySummary, getInstallments, reconcile } from "./reconcile";
 import { loadSettings, saveSettings } from "./settings";
 import { verifyTotp } from "./totp";
 
-const SECURITY = { "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+// The page may only run its own code and may only talk to this app, so a bad script that got in could not send your figures away.
+const csp = (script = "") => `default-src 'self'; script-src 'self'${script}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+const SECURITY = { "content-security-policy": csp(), "x-frame-options": "DENY", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "camera=(), microphone=(), geolocation=()", "strict-transport-security": "max-age=31536000" };
 const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY, ...headers } });
 
@@ -109,7 +111,8 @@ export default {
 
       if (!demo && !(await isSignedIn(req, env))) {
         if (path.startsWith("/api/")) return json({ error: "unauthorized" }, 401);
-        return new Response(loginHtml(settings.language, !!env.TOTP_SECRET), { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SECURITY } });
+        const nonce = crypto.randomUUID();
+        return new Response(loginHtml(settings.language, !!env.TOTP_SECRET).replace("<script>", `<script nonce="${nonce}">`), { status: 401, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...SECURITY, "content-security-policy": csp(` 'nonce-${nonce}'`) } });
       }
       if (path === "/logout") return new Response(null, { status: 302, headers: { location: "/", "set-cookie": clearCookie } });
 

@@ -12,6 +12,12 @@ const env = { ...process.env, WRANGLER_SEND_METRICS: "false" };
 
 export function stop(message) { console.error(`\n${message}\n`); process.exit(1); }
 
+/** Dropbox and the like would copy your transactions and keys to the internet. Returns the service's name, or null. */
+export function cloudFolder(path = ROOT) {
+  const parts = path.split(/[\\/]/), known = [/^(dropbox)\b/i, /^(onedrive)\b/i, /^(google ?drive|my drive)\b/i, /^(iclouddrive|mobile documents|com~apple~clouddocs)$/i, /^(cloudstorage)$/i];
+  return parts.find((p) => known.some((k) => k.test(p))) ?? null;
+}
+
 export function readVars() {
   if (!existsSync(VARS)) return {};
   return Object.fromEntries(readFileSync(VARS, "utf8").split(/\r?\n/).map((l) => l.match(/^([A-Z_]+)="?(.*?)"?$/)).filter(Boolean).map((m) => [m[1], m[2]]));
