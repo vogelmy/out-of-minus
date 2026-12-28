@@ -15,7 +15,8 @@ const step = (s) => console.log(`- ${s}`);
 
 const skip = new Set(["node_modules", ".git", ".wrangler", "data", "backups", "import"]);
 cpSync(SRC, home, { recursive: true, filter: (f) => f === SRC || (!f.slice(SRC.length + 1).split(sep).some((p) => skip.has(p)) && !/\.dev\.vars|\.log$/.test(f)) });
-for (const d of ["", "web"]) symlinkSync(join(SRC, d, "node_modules"), at(d, "node_modules"), "junction");
+const links = ["", "web"].filter((d) => existsSync(join(SRC, d, "node_modules"))); // a fresh download has no web one yet
+for (const d of links) symlinkSync(join(SRC, d, "node_modules"), at(d, "node_modules"), "junction");
 const port = await new Promise((r) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 const env = { ...process.env, PORT: String(port), OOM_URL: `http://localhost:${port}` };
 const byPass = () => existsSync(at("sync", "data", "vault.json")) && JSON.parse(readFileSync(at("sync", "data", "vault.json"), "utf8")).kind === "passphrase";
@@ -139,6 +140,6 @@ try {
 } finally {
   try { run = { app: Number(readFileSync(at(".wrangler", "running"), "utf8").split(" ")[0]) }; } catch { /* it is closed */ }
   if (run && alive(run.app)) { try { process.kill(run.app, "SIGKILL"); } catch { /* gone */ } await wait(1500); }
-  for (const d of ["", "web"]) rmSync(at(d, "node_modules"), { force: true, recursive: false }); // the link, not what it points to
+  for (const d of links) rmSync(at(d, "node_modules"), { force: true, recursive: false }); // the link, not what it points to
   try { rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch (e) { console.error(`left behind: ${home} (${e.code})`); }
 }
