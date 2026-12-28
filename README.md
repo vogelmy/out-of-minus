@@ -85,7 +85,7 @@ Your figures stay in a database file inside this folder. The dashboard only answ
 
 ## Which accounts work
 
-**Israel**, through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers): Hapoalim, Leumi, Discount, Mizrahi-Tefahot, Mercantile, First International, Otsar HaHayal, Massad, Pagi, Yahav, Union, One Zero, Isracard, American Express Israel, Cal, Max, Behatsdaa and Beyahad Bishvilha. Banks change their sites, so any of these can stop working until that project is updated. **This version has been tested with a real login at one Israeli bank. The other banks, the cards and the US connections have only been tested with simulated data**, so start with one account and compare the numbers with your bank's site.
+**Israel**, through [israeli-bank-scrapers](https://github.com/eshaham/israeli-bank-scrapers): Hapoalim, Leumi, Discount, Mizrahi-Tefahot, Mercantile, First International, Otsar HaHayal, Massad, Pagi, Yahav, Union, One Zero, Isracard, American Express Israel, Cal, Max, Behatsdaa and Beyahad Bishvilha. Banks change their sites, so any of these can stop working until that project is updated. **Version 1.0 was tested with a real login at one Israeli bank, and the part that opens the browser has been updated since then. The other banks, the cards and the US connections have only been tested with simulated data**, so start with one account and compare the numbers with your bank's site.
 
 **United States**, two ways:
 
