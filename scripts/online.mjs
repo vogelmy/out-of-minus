@@ -6,7 +6,7 @@ if (process.argv[2] === "off") { saveKeys(keys); console.log('"npm run sync" sen
 if (ONLINE_URL) console.log(`Now: ${ONLINE_URL}`);
 const url = (await ask("The address, starting with https:// : ")).replace(/\/$/, "");
 if (!/^https:\/\/[\w.-]+$/.test(url)) stop("The address must start with https:// and have nothing after the name.");
-const token = await ask("Your INGEST_TOKEN (nothing shows while you type): ", { hidden: true });
+const token = await ask("Your INGEST_TOKEN (it shows as stars): ", { hidden: true });
 if (token.length < 32) stop("That token is too short. Nothing was changed.");
 saveKeys({ ...keys, ONLINE_URL: url, ONLINE_TOKEN: token });
 console.log(`Saved. "npm run sync" now sends to ${url}`);

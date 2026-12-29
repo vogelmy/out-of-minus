@@ -32,7 +32,7 @@ try {
     data.close();
     let pass = "";
     while (pass.length < 12) {
-      pass = await ask("Choose a passphrase for this backup (12 letters or more, nothing shows while you type): ", { hidden: true });
+      pass = await ask("Choose a passphrase for this backup (12 letters or more, it shows as stars): ", { hidden: true });
       if (pass.length < 12 && !process.stdin.isTTY) stop("The passphrase must be 12 letters or more.");
     }
     if ((await ask("The same passphrase again: ", { hidden: true })) !== pass) stop("The two passphrases are different, so no backup was made.");

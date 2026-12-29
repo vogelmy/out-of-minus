@@ -17,7 +17,7 @@ if (keys.DASH_PASSWORD && !process.argv.includes("--new-passphrase")) {
   console.log("\nOut of Minus runs on this computer. Nothing is sent anywhere unless you connect it.\n");
   let pass = "";
   while (pass.length < 12) {
-    pass = await ask("Choose a passphrase for the dashboard (12 letters or more, nothing shows while you type): ", { hidden: true });
+    pass = await ask("Choose a passphrase for the dashboard (12 letters or more, it shows as stars): ", { hidden: true });
     if (pass.length < 12) {
       if (!process.stdin.isTTY) stop("The passphrase must be 12 letters or more.");
       console.log("That one is too short. Three or four words together work well.");

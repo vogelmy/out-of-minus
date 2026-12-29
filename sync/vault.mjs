@@ -94,7 +94,7 @@ export function makeVault(dir, { ask, platform = process.platform, stores = STOR
   async function withPassphrase(k) {
     let pass = "";
     while (pass.length < 12) {
-      pass = await ask("Choose a passphrase to lock your logins and transactions (12 letters or more, nothing shows while you type): ", { hidden: true });
+      pass = await ask("Choose a passphrase to lock your logins and transactions (12 letters or more, it shows as stars): ", { hidden: true });
       if (pass.length < 12 && !process.stdin.isTTY) throw new Error("The passphrase must be 12 letters or more.");
     }
     if ((await ask("The same passphrase again: ", { hidden: true })) !== pass) throw new Error("The two passphrases are different, so nothing was changed.");

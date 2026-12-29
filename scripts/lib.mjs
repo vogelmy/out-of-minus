@@ -28,18 +28,20 @@ export function buildWeb({ force = false } = {}) {
 export async function portFree(port) {
   return new Promise((done) => { const s = createServer().once("error", () => done(false)).once("listening", () => s.close(() => done(true))).listen(port, "127.0.0.1"); });
 }
-/** Ask in the terminal. `hidden` shows nothing while typing. */
+/** Ask in the terminal. `hidden` shows a * for each letter. */
 let queue = null; // answers piped in, for scripts and tests
 export async function ask(question, { hidden = false, fallback = "" } = {}) {
   if (!process.stdin.isTTY) {
     if (!queue) { queue = []; for await (const l of createInterface({ input: process.stdin })) queue.push(l); }
     return (queue.shift() ?? "").trim() || fallback;
   }
-  process.stdout.write(question);
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-  if (hidden) rl._writeToOutput = () => {};
+  const [, before, text] = question.match(/^(\n*)([^]*)$/);
+  process.stdout.write(before);
+  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true, historySize: 0 });
   return new Promise((done) => {
     rl.on("SIGINT", () => { rl.close(); process.stdout.write("\n"); process.exit(1); });
-    rl.question("", (a) => { rl.close(); if (hidden) process.stdout.write("\n"); done(a.trim() || fallback); });
+    // The question goes to readline itself: it redraws the line, which wipes a question written separately.
+    rl.question(text, (a) => { rl.close(); done(a.trim() || fallback); });
+    if (hidden) rl._writeToOutput = (s) => process.stdout.write(/^[\r\n]+$/.test(s) ? s : s.startsWith(text) ? text + "*".repeat(s.length - text.length) : "*".repeat(s.length));
   });
 }
